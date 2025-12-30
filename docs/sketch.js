@@ -247,8 +247,7 @@ function setup() {
     console.log('音頻上下文初始化:', e);
   }
   
-  // 模擬載入進度
-  simulateLoading();
+  // 載入進度改為在 draw() 中更新（更可靠）
   
   console.log('=== 遊戲初始化完成 ===');
   console.log('Canvas 大小:', width, 'x', height);
@@ -351,6 +350,9 @@ function draw() {
 // 狀態 1: LOADING 載入畫面
 // ========================================
 function drawLoading() {
+  // 更新載入進度
+  updateLoadingProgress();
+  
   push();
   
   // 標題文字
@@ -376,6 +378,11 @@ function drawLoading() {
   fill(255);
   textSize(20);
   text(floor(loadingProgress) + '%', 0, 60);
+  
+  // 提示文字
+  textSize(16);
+  fill(150);
+  text('Click to skip', 0, 120);
   
   pop();
   
@@ -1961,16 +1968,15 @@ function reloadAmmo() {
 }
 
 // ========================================
-// 輔助函式：模擬載入進度
+// 輔助函式：更新載入進度（在 draw 中呼叫更可靠）
 // ========================================
-function simulateLoading() {
-  let loadInterval = setInterval(() => {
-    loadingProgress += random(2, 8);
+function updateLoadingProgress() {
+  if (loadingProgress < 100) {
+    loadingProgress += 3;  // 每幀增加 3%
     if (loadingProgress >= 100) {
       loadingProgress = 100;
-      clearInterval(loadInterval);
     }
-  }, 100);
+  }
 }
 
 // ========================================
@@ -1981,6 +1987,12 @@ function mousePressed() {
   userStartAudio();
   
   switch(currentState) {
+    case LOADING:
+      // 點擊跳過載入畫面
+      loadingProgress = 100;
+      currentState = MENU;
+      break;
+      
     case MENU:
       // 從選單進入遊戲
       currentState = PLAY;
