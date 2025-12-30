@@ -7,6 +7,7 @@ const LOADING = 0;
 const MENU = 1;
 const PLAY = 2;
 const GAMEOVER = 3;
+const WIN = 4;
 
 // 全域變數 - 系統
 let currentState = LOADING;
@@ -55,6 +56,7 @@ let shootCooldown = 150; // 射擊冷卻時間（毫秒）
 
 // 波次系統
 let currentWave = 1;        // 當前波次
+let maxWave = 3;            // 最大波次（3關通關）
 let enemiesPerWave = 5;     // 每波敵人數量
 let enemiesKilled = 0;      // 本波已擊殺敵人數
 let waveComplete = false;   // 本波是否完成
@@ -331,6 +333,9 @@ function draw() {
         break;
       case GAMEOVER:
         drawGameOver();
+        break;
+      case WIN:
+        drawWin();
         break;
     }
   } catch(e) {
@@ -1510,45 +1515,40 @@ function drawHUD() {
 function drawGameOver() {
   push();
   
-  // 背景裝飾
-  push();
-  rotateX(frameCount * 0.003);
-  rotateY(frameCount * 0.005);
-  noFill();
-  stroke(150, 50, 50, 80);
-  strokeWeight(2);
-  for (let i = 0; i < 3; i++) {
-    push();
-    translate(0, 0, i * 50 - 50);
-    box(200 + i * 50);
-    pop();
-  }
-  pop();
-  
   // 遊戲結束標題
   fill(255, 80, 80);
   textSize(72);
-  text('GAME OVER', 0, -180);
+  text('GAME OVER', 0, -200);
+  
+  // 失敗資訊
+  fill(255, 150, 150);
+  textSize(28);
+  text('You died at Wave ' + currentWave, 0, -130);
   
   // 最終分數
   fill(255, 200, 100);
   textSize(48);
-  text('Final Score: ' + score, 0, -80);
+  text('Final Score: ' + score, 0, -70);
   
-  // 存活時間
+  // 擊殺數
   fill(150, 200, 255);
   textSize(32);
+  text('Total Kills: ' + totalKills, 0, -20);
+  
+  // 存活時間
+  fill(180, 180, 220);
+  textSize(28);
   let survivalTime = floor(gameTime / 60);
-  text('Survival Time: ' + survivalTime + 's', 0, -20);
+  text('Survival Time: ' + survivalTime + 's', 0, 20);
   
   // 評價
   fill(200);
-  textSize(28);
+  textSize(24);
   let rating = 'Keep Trying!';
-  if (score >= 50) rating = 'Good Job!';
-  if (score >= 100) rating = 'Great!';
-  if (score >= 200) rating = 'Legendary!';
-  text(rating, 0, 40);
+  if (totalKills >= 5) rating = 'Not Bad!';
+  if (totalKills >= 10) rating = 'Good Effort!';
+  if (currentWave >= 2) rating = 'Almost There!';
+  text(rating, 0, 60);
   
   // 重玩按鈕提示
   push();
@@ -1564,6 +1564,64 @@ function drawGameOver() {
   fill(150);
   textSize(20);
   text('or Press R to Restart', 0, 170);
+  
+  pop();
+}
+
+// ========================================
+// 狀態 5: WIN 勝利畫面
+// ========================================
+function drawWin() {
+  push();
+  
+  // 勝利標題
+  fill(255, 215, 0);  // 金色
+  textSize(80);
+  text('VICTORY!', 0, -200);
+  
+  // 副標題
+  fill(100, 255, 100);
+  textSize(32);
+  text('You Survived All 3 Waves!', 0, -140);
+  
+  // 最終分數
+  fill(255, 200, 100);
+  textSize(48);
+  text('Final Score: ' + score, 0, -80);
+  
+  // 擊殺數
+  fill(150, 200, 255);
+  textSize(36);
+  text('Total Kills: ' + totalKills, 0, -30);
+  
+  // 存活時間
+  fill(200, 200, 200);
+  textSize(28);
+  let survivalTime = floor(gameTime / 60);
+  text('Completion Time: ' + survivalTime + 's', 0, 15);
+  
+  // 評價
+  fill(255, 255, 150);
+  textSize(32);
+  let rating = 'Amazing!';
+  if (score >= 1000) rating = 'Legendary!';
+  if (score >= 1500) rating = 'Unstoppable!';
+  text(rating, 0, 65);
+  
+  // 返回選單提示
+  push();
+  let pulseScale = 1 + sin(frameCount * 0.08) * 0.1;
+  scale(pulseScale);
+  
+  fill(100, 255, 255);
+  textSize(28);
+  text('Click to Return to Menu', 0, 130);
+  pop();
+  
+  // 重玩提示
+  fill(150);
+  textSize(20);
+  text('or Press R to Play Again', 0, 170);
   
   pop();
 }
@@ -1611,12 +1669,20 @@ function resetGame() {
 // 波次系統：開始下一波
 // ========================================
 function startNextWave() {
+  // 檢查是否已完成所有波次（3關通關）
+  if (currentWave >= maxWave) {
+    // 進入勝利畫面
+    currentState = WIN;
+    console.log('恭喜通關！');
+    return;
+  }
+  
   currentWave++;
   enemiesKilled = 0;
   waveComplete = false;
   
   // 每波難度遞增
-  enemiesPerWave = 5 + currentWave;  // 第1波5個，第2波6個，依此類推
+  enemiesPerWave = 5 + (currentWave - 1) * 3;  // 第1波5個，第2波8個，第3波11個
   
   // 可選：給玩家補充一些資源
   let healthGain = min(20, 100 - health);
@@ -2008,7 +2074,12 @@ function mousePressed() {
       break;
       
     case GAMEOVER:
-      // 從結束畫面回到選單
+      // 從失敗畫面回到選單
+      currentState = MENU;
+      break;
+      
+    case WIN:
+      // 從勝利畫面回到選單
       currentState = MENU;
       break;
   }
@@ -2046,7 +2117,7 @@ function keyPressed() {
   if (key === 'r' || key === 'R') {
     if (currentState === PLAY) {
       reloadAmmo();
-    } else if (currentState === GAMEOVER) {
+    } else if (currentState === GAMEOVER || currentState === WIN) {
       currentState = PLAY;
       resetGame();
       requestPointerLock();
