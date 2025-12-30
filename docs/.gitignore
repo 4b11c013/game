@@ -1,0 +1,42 @@
+# 系統檔案
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 編輯器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 說明文件（開發時用，不需要上傳）
+*說明*.md
+*下載*.md
+*推薦*.md
+*清單*.md
+*指南*.md
+
+# Placeholder 文本檔案
+*請把*.txt
+*请把*.txt
+
+# 備份檔案
+*.bak
+*.backup
+
+# 未使用的模型
+assets/models/gun-m4a1.obj
+assets/models/槍.obj
+
+# 空資料夾的 placeholder
+assets/scenes/models/
+assets/scenes/skybox/
+assets/scenes/textures/
+
+# 可選：如果要減少檔案大小，可以只保留 Base_Color 材質
+# 取消註解下面幾行來排除其他材質檔案
+# assets/models/m4/textures/*Metallic*.png
+# assets/models/m4/textures/*Normal*.png
+# assets/models/m4/textures/*Roughness*.png
+
